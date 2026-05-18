@@ -17,8 +17,8 @@ function FaucetBanner() {
       <div>
         <span className="font-medium text-amber-900">Need testnet KITE?</span>
         <span className="ml-1 text-amber-800">
-          The faucet drips 0.5 KITE per request. A 5+ character name costs 5 KITE/yr — request 10×
-          or use multiple addresses.
+          For demo recordings, choose 28 days demo. A 5+ character name costs about 0.38 KITE
+          instead of 5 KITE/year.
         </span>
         <a
           href="https://faucet.gokite.ai"
@@ -35,25 +35,27 @@ function FaucetBanner() {
 
 interface ConfigureStepProps {
   name: string;
-  onContinue: (years: number, reverseRecord: boolean) => void;
+  onContinue: (duration: bigint, reverseRecord: boolean) => void;
 }
 
 const DURATION_OPTIONS = [1, 2, 5] as const;
+const DEMO_DURATION_DAYS = 28;
+const DEMO_DURATION_SECONDS = BigInt(DEMO_DURATION_DAYS * 24 * 60 * 60);
 
 export function ConfigureStep({ name, onContinue }: ConfigureStepProps) {
   const [years, setYears] = useState<number>(1);
+  const [useDemoDuration, setUseDemoDuration] = useState(false);
   const [reverseRecord, setReverseRecord] = useState(true);
   const chainId = useChainId();
 
-  const duration = yearsToSeconds(years);
+  const isTestnet = chainId === TESTNET_CHAIN_ID;
+  const duration = isTestnet && useDemoDuration ? DEMO_DURATION_SECONDS : yearsToSeconds(years);
   const price = useKiteRentPrice(name, duration, chainId);
 
   const base = price.data?.base ?? 0n;
   const premium = price.data?.premium ?? 0n;
   const hasPremium = premium > 0n;
   const total = base + premium;
-
-  const isTestnet = chainId === TESTNET_CHAIN_ID;
 
   return (
     <TooltipProvider delayDuration={200}>
@@ -68,14 +70,31 @@ export function ConfigureStep({ name, onContinue }: ConfigureStepProps) {
             </span>
             <span className="text-xs text-stone">Registration length</span>
           </div>
-          <div className="inline-flex gap-2 rounded-xl border border-sand-core bg-parchment p-1">
+          <div className="inline-flex flex-wrap gap-2 rounded-xl border border-sand-core bg-parchment p-1">
+            {isTestnet && (
+              <button
+                type="button"
+                onClick={() => setUseDemoDuration(true)}
+                className={cn(
+                  'flex h-10 min-w-[104px] items-center justify-center rounded-lg px-4 text-sm font-semibold transition-all',
+                  useDemoDuration
+                    ? 'bg-gold text-cream shadow-kid-sm'
+                    : 'text-carbon hover:bg-cream',
+                )}
+              >
+                28 days demo
+              </button>
+            )}
             {DURATION_OPTIONS.map((y) => {
-              const active = years === y;
+              const active = !useDemoDuration && years === y;
               return (
                 <button
                   key={y}
                   type="button"
-                  onClick={() => setYears(y)}
+                  onClick={() => {
+                    setUseDemoDuration(false);
+                    setYears(y);
+                  }}
                   className={cn(
                     'flex h-10 min-w-[70px] items-center justify-center rounded-lg px-4 text-sm font-semibold transition-all',
                     active ? 'bg-gold text-cream shadow-kid-sm' : 'text-carbon hover:bg-cream',
@@ -130,7 +149,9 @@ export function ConfigureStep({ name, onContinue }: ConfigureStepProps) {
         {/* Price summary */}
         <div className="space-y-3 rounded-xl border border-sand-core bg-sand-pale/60 p-6">
           <div className="flex items-center justify-between text-sm">
-            <span className="text-bronze">Base · {years}× annual</span>
+            <span className="text-bronze">
+              Base · {useDemoDuration ? `${DEMO_DURATION_DAYS} days` : `${years}× annual`}
+            </span>
             <span className="font-mono text-carbon">
               {price.isLoading ? '—' : formatKitePriceWithSymbol(base)}
             </span>
@@ -171,7 +192,7 @@ export function ConfigureStep({ name, onContinue }: ConfigureStepProps) {
           type="button"
           disabled={price.isLoading || !price.data}
           className="group flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-gradient-gold text-base font-semibold text-cream shadow-kid-md transition-shadow hover:shadow-kid-glow disabled:cursor-not-allowed disabled:opacity-50"
-          onClick={() => onContinue(years, reverseRecord)}
+          onClick={() => onContinue(duration, reverseRecord)}
         >
           {price.isLoading ? 'Loading price…' : 'Commit registration'}
           <ArrowRight

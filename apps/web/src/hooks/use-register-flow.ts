@@ -186,18 +186,17 @@ export function useRegisterFlow(name: string) {
   ]);
 
   const initRegistration = useCallback(
-    (years: number, reverseRecord: boolean) => {
+    (duration: bigint, reverseRecord: boolean) => {
       if (!address) return;
 
       const secret = generateSecret();
-      const dur = yearsToSeconds(years);
       const resolver = getResolverAddress(chainId);
       if (!resolver) return;
 
       const commitment = makeCommitment({
         name: label,
         owner: address,
-        duration: dur,
+        duration,
         secret,
         resolver,
         data: [],
@@ -206,7 +205,7 @@ export function useRegisterFlow(name: string) {
 
       store.startRegistration(label, {
         owner: address,
-        duration: dur,
+        duration,
         secret,
         commitment,
         resolver,
