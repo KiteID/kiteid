@@ -12,11 +12,11 @@
     "clean": "rimraf dist .ponder"
   },
   "dependencies": {
-    "@sentry/node": "^10.50.0",
-    "drizzle-orm": "0.41.0",
-    "hono": "^4.12.12",
-    "ponder": "^0.16.6",
-    "viem": "^2.31.0"
+    "@sentry/node": "^10.65.0",
+    "drizzle-orm": "0.45.2",
+    "hono": "^4.12.30",
+    "ponder": "^0.16.9",
+    "viem": "^2.55.1"
   },
   "devDependencies": {
     "@kiteid/config-typescript": "workspace:*",
